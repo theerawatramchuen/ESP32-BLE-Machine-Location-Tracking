@@ -1,0 +1,16 @@
+{
+  "floors": [
+    { "id": "B1-F1", "building": "Building 1", "name": "Floor 1 – Test", "width_m": 100, "height_m": 60,
+      "zone_grid": { "cell_m": 10, "area_by_row": ["Area A", "Area A", "Area B", "Area B", "Area C", "Area C"] },
+      "gateway_grid": { "every_n_zones": 1, "id_prefix": "gw-b1f1-", "z_m": 4.0 } }
+  ],
+  "gateways": [
+    { "id": "gw-246f28aabbcc", "floor_id": "B1-F1", "zone_id": "B1-F1-A01", "x_m": 5, "y_m": 5, "z_m": 4.0,
+      "name": "example explicit gateway (overrides grid entry for that zone)" }
+  ],
+  "machines": [
+    { "id": "TST-0001", "name": "Tester 1", "area": "Area A", "home_floor": "B1-F1" },
+    { "id": "TST-0002", "name": "Tester 2", "area": "Area A", "home_floor": "B1-F1" },
+    { "id": "HDL-0001", "name": "Handler 1", "area": "Area B", "home_floor": "B1-F1" }
+  ]
+}

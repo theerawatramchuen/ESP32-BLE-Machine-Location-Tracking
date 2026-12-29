@@ -1,0 +1,10 @@
+# Gateways (username = certificate CN = gateway ID): may only publish their own topics
+# and read their own / broadcast command topics.
+pattern write rtls/+/gw/%u/tags
+pattern write rtls/+/gw/%u/status
+pattern read rtls/+/gw/%u/cmd
+pattern read rtls/+/gw/all/cmd
+
+# Backend services (ingest, engine, api) share the rtls-backend certificate
+user rtls-backend
+topic readwrite rtls/#

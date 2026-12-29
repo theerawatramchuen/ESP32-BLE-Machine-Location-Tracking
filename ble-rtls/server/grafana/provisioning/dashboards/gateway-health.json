@@ -1,0 +1,65 @@
+{
+  "uid": "rtls-gw-health",
+  "title": "RTLS – Gateway & System Health",
+  "schemaVersion": 39,
+  "refresh": "1m",
+  "time": { "from": "now-24h", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "Gateways online",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "rtls-pg" },
+      "targets": [{ "refId": "A", "format": "table", "rawQuery": true, "editorMode": "code",
+        "rawSql": "SELECT count(*) FILTER (WHERE status='ONLINE') AS online, count(*) AS total FROM gateways WHERE enabled AND last_heartbeat IS NOT NULL" }]
+    },
+    {
+      "id": 2, "type": "stat", "title": "Tag states",
+      "gridPos": { "x": 6, "y": 0, "w": 10, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "rtls-pg" },
+      "targets": [{ "refId": "A", "format": "table", "rawQuery": true, "editorMode": "code",
+        "rawSql": "SELECT count(*) FILTER (WHERE state='KNOWN') AS known, count(*) FILTER (WHERE state='MOVING') AS moving, count(*) FILTER (WHERE state='UNCERTAIN') AS uncertain, count(*) FILTER (WHERE state='MISSING') AS missing, count(*) FILTER (WHERE state='GATEWAY_FAULT') AS gateway_fault FROM location_state" }]
+    },
+    {
+      "id": 3, "type": "stat", "title": "Open alerts",
+      "gridPos": { "x": 16, "y": 0, "w": 8, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "rtls-pg" },
+      "targets": [{ "refId": "A", "format": "table", "rawQuery": true, "editorMode": "code",
+        "rawSql": "SELECT type, count(*) AS n FROM alerts WHERE resolved_at IS NULL GROUP BY type" }]
+    },
+    {
+      "id": 4, "type": "table", "title": "Gateways (heartbeat age)",
+      "gridPos": { "x": 0, "y": 4, "w": 24, "h": 9 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "rtls-pg" },
+      "targets": [{ "refId": "A", "format": "table", "rawQuery": true, "editorMode": "code",
+        "rawSql": "SELECT id, floor_id, zone_id, status, ip, fw, round(extract(epoch FROM now()-last_heartbeat)) AS hb_age_s, uptime_s, (info->>'tags_last_win')::int AS tags_10s, (info->>'min_heap')::int AS min_heap, (info->>'mqtt_reconnects')::int AS reconnects FROM gateways ORDER BY status, id" }]
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "Tags heard per gateway (per 10 s window)",
+      "gridPos": { "x": 0, "y": 13, "w": 12, "h": 9 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "rtls-pg" },
+      "targets": [{ "refId": "A", "format": "time_series", "rawQuery": true, "editorMode": "code",
+        "rawSql": "SELECT time AS \"time\", gateway_id AS metric, tags_last_win AS value FROM gateway_heartbeats WHERE $__timeFilter(time) AND online ORDER BY 1" }]
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "Ingested RSSI samples per minute",
+      "gridPos": { "x": 12, "y": 13, "w": 12, "h": 9 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "rtls-pg" },
+      "targets": [{ "refId": "A", "format": "time_series", "rawQuery": true, "editorMode": "code",
+        "rawSql": "SELECT $__timeGroupAlias(time, '1m'), count(*) AS samples FROM rssi_samples WHERE $__timeFilter(time) GROUP BY 1 ORDER BY 1" }]
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "Gateway minimum free heap",
+      "gridPos": { "x": 0, "y": 22, "w": 12, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "rtls-pg" },
+      "targets": [{ "refId": "A", "format": "time_series", "rawQuery": true, "editorMode": "code",
+        "rawSql": "SELECT time AS \"time\", gateway_id AS metric, min_heap AS value FROM gateway_heartbeats WHERE $__timeFilter(time) AND online ORDER BY 1" }]
+    },
+    {
+      "id": 8, "type": "timeseries", "title": "Gateway availability (% heartbeats per hour, 60 expected)",
+      "gridPos": { "x": 12, "y": 22, "w": 12, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "rtls-pg" },
+      "targets": [{ "refId": "A", "format": "time_series", "rawQuery": true, "editorMode": "code",
+        "rawSql": "SELECT $__timeGroupAlias(time, '1h'), gateway_id AS metric, least(100, count(*) FILTER (WHERE online) * 100.0 / 60) AS value FROM gateway_heartbeats WHERE $__timeFilter(time) GROUP BY 1, 2 ORDER BY 1" }]
+    }
+  ]
+}

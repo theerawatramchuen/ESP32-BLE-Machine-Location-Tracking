@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Machine Location Tracking</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">Machine Location <span class="sub">BLE RTLS</span></div>
+  <div id="chips" class="chips"></div>
+  <div class="search">
+    <input id="globalSearch" type="search" placeholder="Search machine ID, name, area, tag…" autocomplete="off">
+    <div id="searchResults" class="search-results hidden"></div>
+  </div>
+  <div class="user"><span id="userInfo"></span> <span id="lastRefresh" class="muted"></span>
+    <button id="logoutBtn" class="link hidden">Log out</button></div>
+</header>
+
+<nav id="tabs">
+  <button data-tab="map" class="active">Floor map</button>
+  <button data-tab="machines">Machines</button>
+  <button data-tab="alerts">Alerts <span id="alertBadge" class="badge hidden"></span></button>
+  <button data-tab="battery">Battery worklist</button>
+  <button data-tab="gateways">Gateways</button>
+  <button data-tab="unknown">Unregistered tags</button>
+</nav>
+
+<main>
+  <section id="tab-map" class="tab active">
+    <div class="map-layout">
+      <aside class="map-side">
+        <label>Floor <select id="floorSelect"></select></label>
+        <div class="legend">
+          <div><span class="dot KNOWN"></span>Known</div>
+          <div><span class="dot MOVING"></span>Moving (unconfirmed)</div>
+          <div><span class="dot UNCERTAIN"></span>Uncertain</div>
+          <div><span class="dot MISSING"></span>Missing</div>
+          <div><span class="dot GATEWAY_FAULT"></span>Gateway fault</div>
+          <div><span class="gw-icon"></span>Gateway (online)</div>
+          <div><span class="gw-icon off"></span>Gateway (offline)</div>
+        </div>
+        <label class="inline"><input type="checkbox" id="showGateways" checked> gateways</label>
+        <label class="inline"><input type="checkbox" id="showLabels"> machine labels</label>
+        <button id="resetView">Reset view</button>
+        <div id="zoneInfo" class="zone-info muted">Click a zone to list its machines.</div>
+      </aside>
+      <div class="map-wrap">
+        <svg id="map" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div id="mapTip" class="tip hidden"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-machines" class="tab">
+    <div class="toolbar">
+      <input id="machineFilter" type="search" placeholder="Filter…">
+      <select id="stateFilter">
+        <option value="">All states</option><option>KNOWN</option><option>MOVING</option>
+        <option>UNCERTAIN</option><option>MISSING</option><option>GATEWAY_FAULT</option>
+      </select>
+      <select id="machineFloorFilter"><option value="">All floors</option></select>
+      <span id="machineCount" class="muted"></span>
+    </div>
+    <table id="machineTable" class="grid"></table>
+  </section>
+
+  <section id="tab-alerts" class="tab">
+    <div class="toolbar">
+      <select id="alertStatus"><option value="open">Open</option><option value="all">All (incl. resolved)</option></select>
+      <select id="alertType"><option value="">All types</option><option>MISSING_TAG</option><option>LOW_BATTERY</option>
+        <option>GATEWAY_OFFLINE</option><option>TAMPER</option><option>REPLAY</option></select>
+    </div>
+    <table id="alertTable" class="grid"></table>
+  </section>
+
+  <section id="tab-battery" class="tab">
+    <p class="muted">Sorted by estimated days remaining. "trend" = from measured discharge slope, "model" = from
+      interval, capacity and the energy-per-wake model (handoff §9).</p>
+    <table id="batteryTable" class="grid"></table>
+  </section>
+
+  <section id="tab-gateways" class="tab">
+    <table id="gatewayTable" class="grid"></table>
+  </section>
+
+  <section id="tab-unknown" class="tab">
+    <p class="muted">Tags heard by gateways but not registered / not provisioned (last 7 days). Register them with
+      <code>tools/provision_tag.py</code>.</p>
+    <table id="unknownTable" class="grid"></table>
+  </section>
+</main>
+
+<aside id="drawer" class="drawer hidden">
+  <button class="close" id="drawerClose" title="Close">×</button>
+  <div id="drawerBody"></div>
+</aside>
+
+<div id="loginModal" class="modal hidden">
+  <form id="loginForm" class="card">
+    <h3>Sign in</h3>
+    <input name="username" placeholder="Username" autocomplete="username" required>
+    <input name="password" type="password" placeholder="Password" autocomplete="current-password" required>
+    <button type="submit">Sign in</button>
+    <div id="loginError" class="error"></div>
+  </form>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+menu "Machine BLE Tag"
+
+    config TAG_COMPANY_ID
+        hex "Bluetooth company ID in manufacturer data"
+        default 0xFFFF
+        help
+            0xFFFF is reserved for internal/test use. Replace with your own Bluetooth SIG
+            company ID before production. Gateway and server must use the same value.
+
+    config TAG_DEFAULT_INTERVAL_S
+        int "Default report interval (s)"
+        range 10 3600
+        default 120
+
+    config TAG_MIN_INTERVAL_S
+        int "Minimum interval accepted at provisioning (s)"
+        default 60
+
+    config TAG_MAX_INTERVAL_S
+        int "Maximum interval accepted at provisioning (s)"
+        default 300
+
+    config TAG_ADV_EVENTS
+        int "Advertising events per wake (each event uses channels 37/38/39)"
+        range 1 10
+        default 3
+
+    config TAG_ADV_ITVL_MS
+        int "Advertising interval inside a burst (ms, >= 20)"
+        range 20 200
+        default 20
+
+    config TAG_TX_POWER_DBM
+        int "Default TX power (dBm)"
+        range -24 20
+        default 9
+
+    config TAG_JITTER_PCT
+        int "Sleep interval random jitter (+/- %)"
+        range 0 20
+        default 5
+
+    config TAG_CTR_RESERVE
+        int "Counter values reserved per NVS write"
+        range 8 4096
+        default 64
+        help
+            The counter is persisted as a high-water mark every CTR_RESERVE wakes.
+            After a reset the counter jumps ahead so a value is never re-used.
+
+    config TAG_LOW_BATT_MV
+        int "Low-battery flag threshold (loaded, mV)"
+        default 3550
+
+    config TAG_CRIT_BATT_MV
+        int "Critical battery threshold (loaded, mV)"
+        default 3450
+
+    config TAG_CRIT_INTERVAL_MULT
+        int "Interval multiplier when battery is critical"
+        range 1 10
+        default 3
+
+    config TAG_BATT_EVERY_N_WAKES
+        int "Measure battery every N wakes"
+        range 1 100
+        default 1
+
+    config TAG_VBAT_GPIO
+        int "Battery divider ADC GPIO (ADC1: GPIO0-4)"
+        range 0 4
+        default 3
+
+    config TAG_VBAT_DIV_RATIO_X1000
+        int "Divider ratio (Rtop+Rbottom)/Rbottom x1000"
+        default 2000
+
+    config TAG_VBAT_EN_GPIO
+        int "Divider enable GPIO (-1 = always-connected high-value divider)"
+        range -1 21
+        default -1
+
+    config TAG_VBAT_EN_ACTIVE_HIGH
+        bool "Divider enable is active-high"
+        default y
+
+    config TAG_VBAT_SETTLE_US
+        int "Divider settle time after enable (us)"
+        default 1000
+
+    config TAG_REG_GPIO
+        int "Registration input GPIO (reed switch / button, -1 = none). Do not use GPIO9 (BOOT strap)."
+        range -1 21
+        default 5
+
+    config TAG_REG_ACTIVE_LOW
+        bool "Registration input active low (switch to GND)"
+        default y
+
+    config TAG_REG_WINDOW_S
+        int "Registration window (s)"
+        default 60
+
+    config TAG_PROV_REQUIRE_MITM
+        bool "Require passkey-authenticated LE Secure Connections for provisioning writes"
+        default y
+
+    config TAG_PROV_PASSKEY
+        int "Static provisioning passkey (6 digits)"
+        range 0 999999
+        default 246810
+        help
+            Change per site / production batch. Treat as a secret.
+
+    config TAG_LED_GPIO
+        int "LED GPIO (-1 = none)"
+        range -1 21
+        default 10
+
+endmenu

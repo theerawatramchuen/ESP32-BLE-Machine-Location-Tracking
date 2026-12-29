@@ -1,0 +1,15 @@
+apiVersion: 1
+datasources:
+  - name: RTLS
+    uid: rtls-pg
+    type: grafana-postgresql-datasource
+    url: db:5432
+    user: grafana_ro
+    isDefault: true
+    jsonData:
+      database: rtls
+      sslmode: disable
+      postgresVersion: 1600
+      timescaledb: true
+    secureJsonData:
+      password: $GRAFANA_DB_PASSWORD

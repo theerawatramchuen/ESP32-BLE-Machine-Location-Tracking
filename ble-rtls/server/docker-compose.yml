@@ -1,0 +1,96 @@
+# Pilot deployment (handoff §8: Docker Compose -> Kubernetes/Swarm for multi-floor)
+#   1. cp .env.example .env  and edit secrets
+#   2. ./tools/gen_certs.sh init rtls-mqtt.factory.local   (CA, broker, backend certs)
+#   3. docker compose up -d --build
+#   4. python tools/load_site.py tools/site.example.json   (floors, zones, gateways, machines)
+services:
+  db:
+    image: timescale/timescaledb:latest-pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rtls
+      POSTGRES_USER: rtls
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:?set GRAFANA_DB_PASSWORD}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      - ./db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rtls -d rtls"]
+      interval: 10s
+      retries: 10
+
+  mqtt:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    ports:
+      - "8883:8883"          # gateways (VLAN) -> broker, mutual TLS
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/acl:/mosquitto/config/acl:ro
+      - ./certs:/mosquitto/certs:ro
+      - mqttdata:/mosquitto/data
+
+  ingest:
+    build: ./backend
+    restart: unless-stopped
+    command: ["python", "-m", "app.ingest"]
+    env_file: .env
+    environment: &backend_env
+      DATABASE_URL: postgresql://rtls:${DB_PASSWORD}@db:5432/rtls
+      MQTT_HOST: mqtt
+      MQTT_PORT: "8883"
+      MQTT_CA: /certs/ca.crt
+      MQTT_CERT: /certs/rtls-backend.crt
+      MQTT_KEY: /certs/rtls-backend.key
+    volumes:
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./certs/rtls-backend.crt:/certs/rtls-backend.crt:ro
+      - ./certs/rtls-backend.key:/certs/rtls-backend.key:ro
+    depends_on:
+      db: { condition: service_healthy }
+      mqtt: { condition: service_started }
+
+  engine:
+    build: ./backend
+    restart: unless-stopped
+    command: ["python", "-m", "app.engine"]
+    env_file: .env
+    environment: *backend_env
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment: *backend_env
+    ports:
+      - "8000:8000"          # put an HTTPS reverse proxy / SSO proxy in front in production
+    volumes:
+      - plans:/data/plans
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./certs/rtls-backend.crt:/certs/rtls-backend.crt:ro
+      - ./certs/rtls-backend.key:/certs/rtls-backend.key:ro
+    depends_on:
+      db: { condition: service_healthy }
+
+  grafana:
+    image: grafana/grafana-oss:latest
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafanadata:/var/lib/grafana
+    depends_on:
+      - db
+
+volumes:
+  dbdata:
+  mqttdata:
+  grafanadata:
+  plans:
